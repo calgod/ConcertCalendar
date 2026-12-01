@@ -10,11 +10,7 @@ import ResponsiveHeader from '../features/ResponsiveHeader/ResponsiveHeader';
 import ConcertHistory from '../features/ConcertHistory/ConcertHistory';
 import MostRecentTrack from '../features/MostRecentTrack/MostRecentTrack';
 import { Space, Tabs, rem } from '@mantine/core';
-import {
-  IconMusicPin,
-  IconHistory,
-  IconBrandLastfm,
-} from '@tabler/icons-react';
+import { IconMusicPin, IconHistory, IconHeadphones } from '@tabler/icons-react';
 
 function App() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -55,7 +51,7 @@ function App() {
             </Tabs.Tab>
             <Tabs.Tab
               value='recent'
-              leftSection={<IconBrandLastfm style={iconStyle} />}
+              leftSection={<IconHeadphones style={iconStyle} />}
             >
               Now Playing
             </Tabs.Tab>
