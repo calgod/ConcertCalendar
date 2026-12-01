@@ -8,11 +8,11 @@ export const fetchCalendarEvents = async () => {
   return response.json();
 };
 
-export const fetchLastFm = async () => {
-  const response = await fetch('https://www.calgod.com/lastfm-api');
+export const fetchListenBrainz = async () => {
+  const response = await fetch('https://www.calgod.com/listenbrainz-api');
 
   if (!response.ok) {
-    throw new Error('Failed to fetch lastfm data');
+    throw new Error('Failed to fetch listenbrainz data');
   }
 
   return response.json();
