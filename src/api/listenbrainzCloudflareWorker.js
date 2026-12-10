@@ -1,3 +1,47 @@
+const RECORDING_MBID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function addReleaseMapping(body) {
+  const metadata = body?.payload?.listens?.[0]?.track_metadata;
+  if (!metadata) return;
+  if (
+    metadata.mbid_mapping?.caa_release_mbid ||
+    metadata.mbid_mapping?.release_mbid
+  ) {
+    return;
+  }
+
+  const recordingMbid = metadata.additional_info?.recording_mbid;
+  if (!RECORDING_MBID.test(recordingMbid || '')) return;
+
+  const response = await fetch(
+    `https://musicbrainz.org/ws/2/recording/${recordingMbid}?inc=releases&fmt=json`,
+    {
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'ConcertCalendar/1.0 ( https://www.calgod.com )',
+      },
+    },
+  );
+  if (!response.ok) return;
+
+  const recording = await response.json();
+  const releases = recording.releases || [];
+  const wanted = (metadata.release_name || '').trim().toLowerCase();
+  const match =
+    releases.find(
+      release => (release.title || '').trim().toLowerCase() === wanted,
+    ) ||
+    releases.find(release => release.status === 'Official') ||
+    releases[0];
+  if (!match?.id) return;
+
+  metadata.mbid_mapping = {
+    ...metadata.mbid_mapping,
+    release_mbid: match.id,
+  };
+}
+
 async function handleRequest(request) {
   const username = 'c-_-g';
   const encodedUser = encodeURIComponent(username);
@@ -43,6 +87,12 @@ async function handleRequest(request) {
       }
 
       body = await listensResponse.json();
+    }
+
+    try {
+      await addReleaseMapping(body);
+    } catch (error) {
+      console.error('Error fetching cover art mapping:', error);
     }
 
     return new Response(JSON.stringify(body, null, 2), {

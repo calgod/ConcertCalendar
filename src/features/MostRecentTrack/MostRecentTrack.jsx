@@ -1,9 +1,18 @@
+import { useRef } from 'react';
 import { Card, Group, Image, Text } from '@mantine/core';
 import './MostRecentTrack.css';
 import { useListenBrainz } from '../../hooks/useListenBrainz';
 
 const MostRecentTrack = () => {
   const { data: track, isLoading, isError, error } = useListenBrainz();
+  const coverRef = useRef({ key: '', src: null });
+  const trackKey = track ? `${track.name}|${track.artist}` : '';
+
+  if (trackKey !== coverRef.current.key) {
+    coverRef.current = { key: trackKey, src: track?.image || null };
+  } else if (track?.image) {
+    coverRef.current = { key: trackKey, src: track.image };
+  }
 
   if (isLoading) return <Text>Loading...</Text>;
   if (isError) return <Text>Error: {error.message}</Text>;
@@ -15,7 +24,7 @@ const MostRecentTrack = () => {
         <Group wrap='nowrap'>
           <Image
             className='albumArt'
-            src={track.image}
+            src={coverRef.current.src}
             alt='Album Art'
             width={100}
             height={100}
