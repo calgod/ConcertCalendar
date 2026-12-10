@@ -20,7 +20,17 @@ const MostRecentTrack = () => {
 
   return (
     <div className='cardDiv'>
-      <Card shadow='sm' padding='lg' radius='md' withBorder>
+      <Card
+        className={track.url ? 'trackLink' : undefined}
+        component={track.url ? 'a' : 'div'}
+        href={track.url || undefined}
+        target={track.url ? '_blank' : undefined}
+        rel={track.url ? 'noopener noreferrer' : undefined}
+        shadow='sm'
+        padding='lg'
+        radius='md'
+        withBorder
+      >
         <Group wrap='nowrap'>
           <Image
             className='albumArt'
