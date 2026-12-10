@@ -14,17 +14,29 @@ function httpUrl(value) {
   }
 }
 
+function songUrl(value) {
+  const url = httpUrl(value);
+  if (!url) return null;
+  const parsed = new URL(url);
+  const trackId = parsed.pathname.match(/\/track\/(\d+)/);
+  const host = parsed.hostname;
+  if (trackId && (host === 'tidal.com' || host.endsWith('.tidal.com'))) {
+    return `https://tidal.com/track/${trackId[1]}/u`;
+  }
+  return url;
+}
+
 function listenUrl(metadata) {
   const info = metadata.additional_info || {};
   const mapping = metadata.mbid_mapping || {};
-  const origin = httpUrl(info.origin_url);
+  const origin = songUrl(info.origin_url);
   if (origin) return origin;
 
   const rels = Array.isArray(mapping.url_rels) ? mapping.url_rels : [];
-  for (const rel of rels) {
-    const url = httpUrl(rel?.url);
-    if (url && url.includes('tidal.com/')) return url;
-  }
+  const urls = rels.map(rel => songUrl(rel?.url)).filter(Boolean);
+  const tidal = urls.find(url => url.includes('tidal.com/track/'));
+  if (tidal) return tidal;
+  if (urls[0]) return urls[0];
 
   const recording = info.recording_mbid || mapping.recording_mbid;
   if (MBID.test(recording || '')) {
