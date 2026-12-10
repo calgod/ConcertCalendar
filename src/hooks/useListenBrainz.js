@@ -23,7 +23,7 @@ function listenUrl(metadata) {
   const rels = Array.isArray(mapping.url_rels) ? mapping.url_rels : [];
   for (const rel of rels) {
     const url = httpUrl(rel?.url);
-    if (url) return url;
+    if (url && url.includes('tidal.com/')) return url;
   }
 
   const recording = info.recording_mbid || mapping.recording_mbid;
