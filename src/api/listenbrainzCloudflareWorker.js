@@ -1,5 +1,15 @@
-const RECORDING_MBID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isMbid(value) {
+  if (typeof value !== 'string') return false;
+  const parts = value.split('-');
+  return (
+    parts.length === 5 &&
+    parts[0].length === 8 &&
+    parts[1].length === 4 &&
+    parts[2].length === 4 &&
+    parts[3].length === 4 &&
+    parts[4].length === 12
+  );
+}
 const MB_HEADERS = {
   Accept: 'application/json',
   'User-Agent': 'ConcertCalendar/1.0 ( https://www.calgod.com )',
@@ -42,9 +52,7 @@ async function addReleaseMapping(body) {
   }
 
   const submittedRecording = metadata.additional_info?.recording_mbid;
-  let recordingId = RECORDING_MBID.test(submittedRecording || '')
-    ? submittedRecording
-    : null;
+  let recordingId = isMbid(submittedRecording) ? submittedRecording : null;
   let releases = [];
   if (recordingId) {
     const recording = await musicBrainz(
@@ -67,7 +75,7 @@ async function addReleaseMapping(body) {
     );
     const hit = found?.recordings?.[0];
     releases = hit?.releases || [];
-    if (!recordingId && RECORDING_MBID.test(hit?.id || '')) {
+    if (!recordingId && isMbid(hit?.id)) {
       recordingId = hit.id;
     }
   }
