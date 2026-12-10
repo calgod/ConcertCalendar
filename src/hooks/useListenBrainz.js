@@ -40,13 +40,13 @@ function listenUrl(metadata) {
 
   const recording = info.recording_mbid || mapping.recording_mbid;
   if (MBID.test(recording || '')) {
-    return `https://musicbrainz.org/recording/${recording}`;
+    return `https://listenbrainz.org/recording/${recording}/`;
   }
 
   const release =
     mapping.caa_release_mbid || mapping.release_mbid || info.release_mbid;
   if (MBID.test(release || '')) {
-    return `https://musicbrainz.org/release/${release}`;
+    return `https://listenbrainz.org/release/${release}/`;
   }
 
   return null;
