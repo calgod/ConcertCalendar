@@ -14,8 +14,8 @@ const MostRecentTrack = () => {
     coverRef.current = { key: trackKey, src: track.image };
   }
 
-  if (isLoading) return <Text>Loading...</Text>;
-  if (isError) return <Text>Error: {error.message}</Text>;
+  if (!track && isLoading) return <Text>Loading...</Text>;
+  if (!track && isError) return <Text>Error: {error.message}</Text>;
   if (!track) return <Text>No recent listens</Text>;
 
   const art = (

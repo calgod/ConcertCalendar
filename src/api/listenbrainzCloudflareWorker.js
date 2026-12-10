@@ -2,27 +2,22 @@ const MB_HEADERS = {
   Accept: 'application/json',
   'User-Agent': 'ConcertCalendar/1.0 ( https://www.calgod.com )',
 };
-const savedMatches = new Map();
-
-function songKey(metadata) {
-  return [
-    metadata.artist_name,
-    metadata.track_name,
-    metadata.release_name,
-  ].join('\n');
-}
 
 async function musicBrainz(url) {
+  let busy = false;
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
       const response = await fetch(url, { headers: MB_HEADERS });
       if (response.ok) return await response.json();
-      if (response.status !== 503 && response.status !== 429) return null;
+      busy = response.status === 503 || response.status === 429;
+      if (!busy) return null;
     } catch (error) {
+      busy = true;
       console.error('Error fetching MusicBrainz:', error);
     }
     if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 1000));
   }
+  if (busy) throw new Error('MusicBrainz is busy');
   return null;
 }
 
@@ -45,12 +40,6 @@ async function addReleaseMapping(body) {
     metadata.mbid_mapping?.caa_release_mbid ||
     metadata.mbid_mapping?.release_mbid
   ) {
-    return;
-  }
-
-  const saved = savedMatches.get(songKey(metadata));
-  if (saved) {
-    metadata.mbid_mapping = { ...metadata.mbid_mapping, ...saved };
     return;
   }
 
@@ -85,12 +74,11 @@ async function addReleaseMapping(body) {
 
   const match = pickRelease(releases, metadata.release_name);
   if (!match?.id && !recordingId) return;
-  const mapping = {
+  metadata.mbid_mapping = {
+    ...metadata.mbid_mapping,
     ...(recordingId ? { recording_mbid: recordingId } : {}),
     ...(match?.id ? { release_mbid: match.id } : {}),
   };
-  savedMatches.set(songKey(metadata), mapping);
-  metadata.mbid_mapping = { ...metadata.mbid_mapping, ...mapping };
 }
 
 async function handleRequest(request) {
@@ -140,11 +128,7 @@ async function handleRequest(request) {
       body = await listensResponse.json();
     }
 
-    try {
-      await addReleaseMapping(body);
-    } catch (error) {
-      console.error('Error fetching cover art mapping:', error);
-    }
+    await addReleaseMapping(body);
 
     return new Response(JSON.stringify(body, null, 2), {
       headers: {
