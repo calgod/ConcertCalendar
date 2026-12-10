@@ -1,19 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchListenBrainz } from '../api/api';
 
-function isMbid(value) {
-  if (typeof value !== 'string') return false;
-  const parts = value.split('-');
-  return (
-    parts.length === 5 &&
-    parts[0].length === 8 &&
-    parts[1].length === 4 &&
-    parts[2].length === 4 &&
-    parts[3].length === 4 &&
-    parts[4].length === 12
-  );
-}
-
 function isDigits(value) {
   return (
     value.length > 0 && [...value].every(char => char >= '0' && char <= '9')
@@ -62,13 +49,13 @@ function listenUrl(metadata) {
   if (urls[0]) return urls[0];
 
   const recording = info.recording_mbid || mapping.recording_mbid;
-  if (isMbid(recording)) {
+  if (recording) {
     return `https://listenbrainz.org/recording/${recording}/`;
   }
 
   const release =
     mapping.caa_release_mbid || mapping.release_mbid || info.release_mbid;
-  if (isMbid(release)) {
+  if (release) {
     return `https://listenbrainz.org/release/${release}/`;
   }
 
