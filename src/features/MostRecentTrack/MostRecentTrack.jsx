@@ -1,12 +1,13 @@
 import { Card, Group, Image, Text } from '@mantine/core';
 import './MostRecentTrack.css';
-import { useLastFm } from '../../hooks/useLastFm';
+import { useListenBrainz } from '../../hooks/useListenBrainz';
 
 const MostRecentTrack = () => {
-  const { data: track, isLoading, isError, error } = useLastFm();
+  const { data: track, isLoading, isError, error } = useListenBrainz();
 
   if (isLoading) return <Text>Loading...</Text>;
   if (isError) return <Text>Error: {error.message}</Text>;
+  if (!track) return <Text>No recent listens</Text>;
 
   return (
     <div className='cardDiv'>
@@ -14,7 +15,7 @@ const MostRecentTrack = () => {
         <Group wrap='nowrap'>
           <Image
             className='albumArt'
-            src={track.image[2]['#text']}
+            src={track.image}
             alt='Album Art'
             width={100}
             height={100}
@@ -25,11 +26,11 @@ const MostRecentTrack = () => {
               <strong>Track:</strong> {track.name}
             </Text>
             <Text>
-              <strong>Artist:</strong> {track.artist['#text']}
+              <strong>Artist:</strong> {track.artist}
             </Text>
-            {track.album['#text'] && (
+            {track.album && (
               <Text>
-                <strong>Album:</strong> {track.album['#text']}
+                <strong>Album:</strong> {track.album}
               </Text>
             )}
           </div>
