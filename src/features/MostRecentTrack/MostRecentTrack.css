@@ -6,6 +6,11 @@
   flex: 0;
 }
 
+.trackLink {
+  color: inherit;
+  text-decoration: none;
+}
+
 .cardDiv {
   padding-top: 20px;
 }
