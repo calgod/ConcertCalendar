@@ -1,7 +1,24 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchListenBrainz } from '../api/api';
 
-const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isMbid(value) {
+  if (typeof value !== 'string') return false;
+  const parts = value.split('-');
+  return (
+    parts.length === 5 &&
+    parts[0].length === 8 &&
+    parts[1].length === 4 &&
+    parts[2].length === 4 &&
+    parts[3].length === 4 &&
+    parts[4].length === 12
+  );
+}
+
+function isDigits(value) {
+  return (
+    value.length > 0 && [...value].every(char => char >= '0' && char <= '9')
+  );
+}
 
 function httpUrl(value) {
   if (typeof value !== 'string') return null;
@@ -18,10 +35,16 @@ function songUrl(value) {
   const url = httpUrl(value);
   if (!url) return null;
   const parsed = new URL(url);
-  const trackId = parsed.pathname.match(/\/track\/(\d+)/);
   const host = parsed.hostname;
-  if (trackId && (host === 'tidal.com' || host.endsWith('.tidal.com'))) {
-    return `https://tidal.com/track/${trackId[1]}/u`;
+  const parts = parsed.pathname.split('/');
+  const trackIndex = parts.indexOf('track');
+  const trackId = parts[trackIndex + 1];
+  if (
+    trackIndex !== -1 &&
+    isDigits(trackId || '') &&
+    (host === 'tidal.com' || host.endsWith('.tidal.com'))
+  ) {
+    return `https://tidal.com/track/${trackId}/u`;
   }
   return url;
 }
@@ -39,13 +62,13 @@ function listenUrl(metadata) {
   if (urls[0]) return urls[0];
 
   const recording = info.recording_mbid || mapping.recording_mbid;
-  if (MBID.test(recording || '')) {
+  if (isMbid(recording)) {
     return `https://listenbrainz.org/recording/${recording}/`;
   }
 
   const release =
     mapping.caa_release_mbid || mapping.release_mbid || info.release_mbid;
-  if (MBID.test(release || '')) {
+  if (isMbid(release)) {
     return `https://listenbrainz.org/release/${release}/`;
   }
 
