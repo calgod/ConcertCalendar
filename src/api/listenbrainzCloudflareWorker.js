@@ -1,5 +1,35 @@
 const RECORDING_MBID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MB_HEADERS = {
+  Accept: 'application/json',
+  'User-Agent': 'ConcertCalendar/1.0 ( https://www.calgod.com )',
+};
+
+async function musicBrainz(url) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(url, { headers: MB_HEADERS });
+      if (response.ok) return await response.json();
+      if (response.status !== 503 && response.status !== 429) return null;
+    } catch (error) {
+      console.error('Error fetching MusicBrainz:', error);
+    }
+    if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  return null;
+}
+
+function pickRelease(releases, releaseName) {
+  const list = releases || [];
+  const wanted = (releaseName || '').trim().toLowerCase();
+  return (
+    list.find(
+      release => (release.title || '').trim().toLowerCase() === wanted,
+    ) ||
+    list.find(release => release.status === 'Official') ||
+    list[0]
+  );
+}
 
 async function addReleaseMapping(body) {
   const metadata = body?.payload?.listens?.[0]?.track_metadata;
@@ -12,30 +42,31 @@ async function addReleaseMapping(body) {
   }
 
   const recordingMbid = metadata.additional_info?.recording_mbid;
-  if (!RECORDING_MBID.test(recordingMbid || '')) return;
+  let releases = [];
+  if (RECORDING_MBID.test(recordingMbid || '')) {
+    const recording = await musicBrainz(
+      `https://musicbrainz.org/ws/2/recording/${recordingMbid}?inc=releases&fmt=json`,
+    );
+    releases = recording?.releases || [];
+  }
 
-  const response = await fetch(
-    `https://musicbrainz.org/ws/2/recording/${recordingMbid}?inc=releases&fmt=json`,
-    {
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'ConcertCalendar/1.0 ( https://www.calgod.com )',
-      },
-    },
-  );
-  if (!response.ok) return;
+  if (!releases.length && metadata.artist_name && metadata.track_name) {
+    const quote = value => String(value).replaceAll('"', '');
+    const query = [
+      `recording:"${quote(metadata.track_name)}"`,
+      `artist:"${quote(metadata.artist_name)}"`,
+      metadata.release_name ? `release:"${quote(metadata.release_name)}"` : '',
+    ]
+      .filter(Boolean)
+      .join(' AND ');
+    const found = await musicBrainz(
+      `https://musicbrainz.org/ws/2/recording?query=${encodeURIComponent(query)}&fmt=json&limit=1`,
+    );
+    releases = found?.recordings?.[0]?.releases || [];
+  }
 
-  const recording = await response.json();
-  const releases = recording.releases || [];
-  const wanted = (metadata.release_name || '').trim().toLowerCase();
-  const match =
-    releases.find(
-      release => (release.title || '').trim().toLowerCase() === wanted,
-    ) ||
-    releases.find(release => release.status === 'Official') ||
-    releases[0];
+  const match = pickRelease(releases, metadata.release_name);
   if (!match?.id) return;
-
   metadata.mbid_mapping = {
     ...metadata.mbid_mapping,
     release_mbid: match.id,
