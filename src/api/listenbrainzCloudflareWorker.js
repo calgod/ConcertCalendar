@@ -1,5 +1,3 @@
-const RECORDING_MBID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MB_HEADERS = {
   Accept: 'application/json',
   'User-Agent': 'ConcertCalendar/1.0 ( https://www.calgod.com )',
@@ -41,11 +39,12 @@ async function addReleaseMapping(body) {
     return;
   }
 
-  const recordingMbid = metadata.additional_info?.recording_mbid;
+  const submittedRecording = metadata.additional_info?.recording_mbid;
+  let recordingId = submittedRecording || null;
   let releases = [];
-  if (RECORDING_MBID.test(recordingMbid || '')) {
+  if (recordingId) {
     const recording = await musicBrainz(
-      `https://musicbrainz.org/ws/2/recording/${recordingMbid}?inc=releases&fmt=json`,
+      `https://musicbrainz.org/ws/2/recording/${recordingId}?inc=releases&fmt=json`,
     );
     releases = recording?.releases || [];
   }
@@ -62,14 +61,19 @@ async function addReleaseMapping(body) {
     const found = await musicBrainz(
       `https://musicbrainz.org/ws/2/recording?query=${encodeURIComponent(query)}&fmt=json&limit=1`,
     );
-    releases = found?.recordings?.[0]?.releases || [];
+    const hit = found?.recordings?.[0];
+    releases = hit?.releases || [];
+    if (!recordingId && hit?.id) {
+      recordingId = hit.id;
+    }
   }
 
   const match = pickRelease(releases, metadata.release_name);
-  if (!match?.id) return;
+  if (!match?.id && !recordingId) return;
   metadata.mbid_mapping = {
     ...metadata.mbid_mapping,
-    release_mbid: match.id,
+    ...(recordingId ? { recording_mbid: recordingId } : {}),
+    ...(match?.id ? { release_mbid: match.id } : {}),
   };
 }
 
