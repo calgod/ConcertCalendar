@@ -18,28 +18,33 @@ const MostRecentTrack = () => {
   if (isError) return <Text>Error: {error.message}</Text>;
   if (!track) return <Text>No recent listens</Text>;
 
+  const art = (
+    <Image
+      className='albumArt'
+      src={coverRef.current.src}
+      alt='Album Art'
+      width={100}
+      height={100}
+      radius='md'
+    />
+  );
+
   return (
     <div className='cardDiv'>
-      <Card
-        className={track.url ? 'trackLink' : undefined}
-        component={track.url ? 'a' : 'div'}
-        href={track.url || undefined}
-        target={track.url ? '_blank' : undefined}
-        rel={track.url ? 'noopener noreferrer' : undefined}
-        shadow='sm'
-        padding='lg'
-        radius='md'
-        withBorder
-      >
+      <Card shadow='sm' padding='lg' radius='md' withBorder>
         <Group wrap='nowrap'>
-          <Image
-            className='albumArt'
-            src={coverRef.current.src}
-            alt='Album Art'
-            width={100}
-            height={100}
-            radius='md'
-          />
+          {track.url ? (
+            <a
+              className='trackLink'
+              href={track.url}
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              {art}
+            </a>
+          ) : (
+            art
+          )}
           <div className='textDiv'>
             <Text weight={500}>
               <strong>Track:</strong> {track.name}
