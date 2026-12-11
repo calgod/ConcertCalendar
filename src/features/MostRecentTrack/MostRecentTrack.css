@@ -14,3 +14,21 @@
 .cardDiv {
   padding-top: 20px;
 }
+
+.albumSkeleton {
+  --skeleton-width: 100px;
+  --skeleton-height: 100px;
+  --skeleton-radius: var(--mantine-radius-md);
+  flex: 0 0 auto;
+}
+
+.trackSkeletonText {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 220px;
+}
+
+.trackSkeletonLine {
+  --skeleton-height: 1.15em;
+}

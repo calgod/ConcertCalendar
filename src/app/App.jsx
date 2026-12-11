@@ -1,5 +1,5 @@
 import './App.css';
-import React from 'react';
+import { Component, Suspense } from 'react';
 import { useSearchParams } from 'react-router';
 import '@fontsource/roboto/300.css';
 import '@fontsource/roboto/400.css';
@@ -8,21 +8,32 @@ import '@fontsource/roboto/700.css';
 import ConcertGrid from '../features/ConcertGrid/ConcertGrid';
 import ResponsiveHeader from '../features/ResponsiveHeader/ResponsiveHeader';
 import ConcertHistory from '../features/ConcertHistory/ConcertHistory';
-import MostRecentTrack from '../features/MostRecentTrack/MostRecentTrack';
-import { Space, Tabs, rem } from '@mantine/core';
+import MostRecentTrack, {
+  MostRecentTrackSkeleton,
+} from '../features/MostRecentTrack/MostRecentTrack';
+import { Space, Tabs, Text, rem } from '@mantine/core';
 import { IconMusicPin, IconHistory, IconHeadphones } from '@tabler/icons-react';
 
+class TrackErrorBoundary extends Component {
+  state = { error: null };
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return <Text>Error: {this.state.error.message}</Text>;
+    }
+    return this.props.children;
+  }
+}
+
 function App() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const iconStyle = { width: rem(16), height: rem(16) };
   const tab = searchParams.get('tab');
-  const activeTab = tab === 'history' || tab === 'recent' ? tab : 'upcoming';
-
-  const onTabChange = value => {
-    setSearchParams(value === 'upcoming' ? {} : { tab: value }, {
-      replace: true,
-    });
-  };
+  const defaultTab = tab === 'history' || tab === 'recent' ? tab : 'upcoming';
 
   return (
     <div className='App'>
@@ -32,8 +43,7 @@ function App() {
 
         <Tabs
           className='concertTabs'
-          value={activeTab}
-          onChange={onTabChange}
+          defaultValue={defaultTab}
           keepMountedMode='display-none'
         >
           <Tabs.List justify='center'>
@@ -71,7 +81,11 @@ function App() {
 
             <Tabs.Panel value='recent'>
               <div>
-                <MostRecentTrack></MostRecentTrack>
+                <TrackErrorBoundary>
+                  <Suspense fallback={<MostRecentTrackSkeleton />}>
+                    <MostRecentTrack />
+                  </Suspense>
+                </TrackErrorBoundary>
               </div>
             </Tabs.Panel>
           </div>
