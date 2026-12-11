@@ -77,51 +77,69 @@ async function addReleaseMapping(body) {
   };
 }
 
-async function handleRequest(request) {
-  const username = 'c-_-g';
-  const encodedUser = encodeURIComponent(username);
-  const headers = {
-    Accept: 'application/json',
-    'User-Agent': 'ConcertCalendar/1.0 ( https://www.calgod.com )',
-  };
+async function readSettled(result, label) {
+  if (result.status !== 'fulfilled') {
+    console.error(`Error fetching ${label}:`, result.reason);
+    return null;
+  }
+
+  const response = result.value;
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(
+      `Error fetching ${label}: Status ${response.status}, Message: ${errorText}`,
+    );
+    return null;
+  }
 
   try {
-    const playingResponse = await fetch(
-      `https://api.listenbrainz.org/1/user/${encodedUser}/playing-now`,
-      { method: 'GET', headers },
-    );
+    return await response.json();
+  } catch (error) {
+    console.error(`Error fetching ${label}:`, error);
+    return null;
+  }
+}
 
-    if (!playingResponse.ok) {
-      const errorText = await playingResponse.text();
-      console.error(
-        `Error fetching playing now: Status ${playingResponse.status}, Message: ${errorText}`,
-      );
-      return new Response(
-        `Failed to fetch playing now: ${playingResponse.status}`,
-        { status: playingResponse.status },
-      );
+async function handleRequest(event) {
+  const request = event.request;
+  const cacheKey = new Request(request.url, { method: 'GET' });
+
+  try {
+    if (request.method === 'GET') {
+      const cached = await caches.default.match(cacheKey);
+      if (cached) return cached;
     }
 
-    let body = await playingResponse.json();
+    const username = 'c-_-g';
+    const encodedUser = encodeURIComponent(username);
+    const headers = {
+      Accept: 'application/json',
+      'User-Agent': 'ConcertCalendar/1.0 ( https://www.calgod.com )',
+    };
 
-    if (!body?.payload?.listens?.length) {
-      const listensResponse = await fetch(
+    const [playingResult, listensResult] = await Promise.allSettled([
+      fetch(`https://api.listenbrainz.org/1/user/${encodedUser}/playing-now`, {
+        method: 'GET',
+        headers,
+      }),
+      fetch(
         `https://api.listenbrainz.org/1/user/${encodedUser}/listens?count=1`,
         { method: 'GET', headers },
-      );
+      ),
+    ]);
 
-      if (!listensResponse.ok) {
-        const errorText = await listensResponse.text();
-        console.error(
-          `Error fetching listens: Status ${listensResponse.status}, Message: ${errorText}`,
-        );
-        return new Response(
-          `Failed to fetch listens: ${listensResponse.status}`,
-          { status: listensResponse.status },
-        );
-      }
+    const playing = await readSettled(playingResult, 'playing now');
+    let body = playing?.payload?.listens?.length ? playing : null;
 
-      body = await listensResponse.json();
+    if (!body) {
+      body = await readSettled(listensResult, 'listens');
+    }
+
+    if (!body) {
+      const failed =
+        listensResult.status === 'fulfilled' ? listensResult.value : null;
+      const status = failed && !failed.ok ? failed.status : 500;
+      return new Response(`Failed to fetch listens: ${status}`, { status });
     }
 
     try {
@@ -130,14 +148,21 @@ async function handleRequest(request) {
       console.error('Error fetching cover art mapping:', error);
     }
 
-    return new Response(JSON.stringify(body, null, 2), {
+    const response = new Response(JSON.stringify(body, null, 2), {
       headers: {
         'Content-Type': 'application/json',
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type',
+        'Cache-Control': 'public, max-age=20, s-maxage=20',
       },
     });
+
+    if (request.method === 'GET') {
+      event.waitUntil(caches.default.put(cacheKey, response.clone()));
+    }
+
+    return response;
   } catch (error) {
     console.error('Error fetching data:', error);
     return new Response(`Error fetching data: ${error.message}`, {
@@ -147,5 +172,5 @@ async function handleRequest(request) {
 }
 
 addEventListener('fetch', event => {
-  event.respondWith(handleRequest(event.request));
+  event.respondWith(handleRequest(event));
 });

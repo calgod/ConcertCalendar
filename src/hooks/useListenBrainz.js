@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { fetchListenBrainz } from '../api/api';
 
 function isDigits(value) {
@@ -74,7 +74,7 @@ function coverArtUrl(mapping) {
 }
 
 export function useListenBrainz() {
-  return useQuery({
+  return useSuspenseQuery({
     queryKey: ['listenbrainz'],
     queryFn: async () => {
       const data = await fetchListenBrainz();
