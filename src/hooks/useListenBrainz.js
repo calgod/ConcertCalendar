@@ -62,7 +62,7 @@ function listenUrl(metadata) {
   return null;
 }
 
-function coverArtUrl(mapping) {
+function directCoverUrl(mapping) {
   if (!mapping) return null;
   const caaReleaseMbid = mapping.caa_release_mbid;
   const releaseMbid = caaReleaseMbid || mapping.release_mbid;
@@ -73,20 +73,35 @@ function coverArtUrl(mapping) {
   return `https://coverartarchive.org/release/${releaseMbid}/front-250`;
 }
 
+function coverArtUrl(mapping) {
+  const direct = directCoverUrl(mapping);
+  if (!direct) return null;
+  return `https://www.calgod.com/listenbrainz-api/cover?url=${encodeURIComponent(direct)}`;
+}
+
+function trackFromListen(data) {
+  const metadata = data.payload?.listens?.[0]?.track_metadata;
+  if (!metadata) return null;
+  return {
+    name: metadata.track_name,
+    artist: metadata.artist_name,
+    album: metadata.release_name,
+    image: coverArtUrl(metadata.mbid_mapping),
+    url: listenUrl(metadata),
+  };
+}
+
 export function useListenBrainz() {
   return useSuspenseQuery({
     queryKey: ['listenbrainz'],
-    queryFn: async () => {
-      const data = await fetchListenBrainz();
-      const metadata = data.payload?.listens?.[0]?.track_metadata;
-      if (!metadata) return null;
-      return {
-        name: metadata.track_name,
-        artist: metadata.artist_name,
-        album: metadata.release_name,
-        image: coverArtUrl(metadata.mbid_mapping),
-        url: listenUrl(metadata),
-      };
+    queryFn: async ({ client, queryKey }) => {
+      try {
+        return trackFromListen(await fetchListenBrainz());
+      } catch (error) {
+        const previous = client.getQueryData(queryKey);
+        if (previous) return previous;
+        throw error;
+      }
     },
     staleTime: 10000,
     refetchInterval: 10000,
