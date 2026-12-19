@@ -36,6 +36,16 @@ function songUrl(value) {
   return url;
 }
 
+function listenBrainzMapped(mapping) {
+  return Boolean(
+    mapping.recording_name ||
+    mapping.release_group_mbid ||
+    mapping.caa_id ||
+    mapping.caa_release_mbid ||
+    mapping.artist_mbids?.length,
+  );
+}
+
 function listenUrl(metadata) {
   const info = metadata.additional_info || {};
   const mapping = metadata.mbid_mapping || {};
@@ -50,13 +60,22 @@ function listenUrl(metadata) {
 
   const recording = info.recording_mbid || mapping.recording_mbid;
   if (recording) {
-    return `https://listenbrainz.org/recording/${recording}/`;
+    if (mapping.recording_mbid && listenBrainzMapped(mapping)) {
+      return `https://listenbrainz.org/track/${mapping.recording_mbid}/`;
+    }
+    return `https://musicbrainz.org/recording/${recording}`;
   }
 
   const release =
     mapping.caa_release_mbid || mapping.release_mbid || info.release_mbid;
   if (release) {
-    return `https://listenbrainz.org/release/${release}/`;
+    if (mapping.release_group_mbid) {
+      return `https://listenbrainz.org/album/${mapping.release_group_mbid}/`;
+    }
+    if (listenBrainzMapped(mapping)) {
+      return `https://listenbrainz.org/release/${release}/`;
+    }
+    return `https://musicbrainz.org/release/${release}`;
   }
 
   return null;
