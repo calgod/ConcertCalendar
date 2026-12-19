@@ -72,9 +72,6 @@ function listenUrl(metadata) {
     if (mapping.release_group_mbid) {
       return `https://listenbrainz.org/album/${mapping.release_group_mbid}/`;
     }
-    if (listenBrainzMapped(mapping)) {
-      return `https://listenbrainz.org/release/${release}/`;
-    }
     return `https://musicbrainz.org/release/${release}`;
   }
 
