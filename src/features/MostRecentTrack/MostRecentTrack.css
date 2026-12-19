@@ -3,14 +3,66 @@
 }
 
 .albumArt {
-  flex: 0;
+  position: relative;
+  width: 100px;
+  height: 100px;
+  flex: 0 0 auto;
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+
+.albumImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.albumImagePending {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.albumPlaceholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #e9ecef;
+}
+
+.albumPlaceholderIcon {
+  width: 36px;
+  height: 36px;
+  color: #868e96;
 }
 
 .trackLink {
   color: inherit;
   text-decoration: none;
+  flex: 0 0 auto;
 }
 
 .cardDiv {
   padding-top: 20px;
+}
+
+.albumSkeleton {
+  --skeleton-width: 100px;
+  --skeleton-height: 100px;
+  --skeleton-radius: var(--mantine-radius-md);
+  flex: 0 0 auto;
+}
+
+.trackSkeletonText {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 220px;
+}
+
+.trackSkeletonLine {
+  --skeleton-height: 1.15em;
 }

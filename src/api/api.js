@@ -9,7 +9,9 @@ export const fetchCalendarEvents = async () => {
 };
 
 export const fetchListenBrainz = async () => {
-  const response = await fetch('https://www.calgod.com/listenbrainz-api');
+  const response = await fetch('https://www.calgod.com/listenbrainz-api', {
+    cache: 'no-store',
+  });
 
   if (!response.ok) {
     throw new Error('Failed to fetch listenbrainz data');
